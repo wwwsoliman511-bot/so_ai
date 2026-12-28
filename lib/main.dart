@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+     sed -i '/dependencies:/a\  share_plus: ^10.0.0' pubspec.yaml
+     sed -i '/dependencies:/a\  path_provider: ^2.1.4' pubspec.yaml
 void main() => runApp(const SoAiApp());
 
 class SoAiApp extends StatelessWidget {
@@ -49,6 +51,12 @@ class SoAiApp extends StatelessWidget {
       setState(() => messages.last['text'] = 'ما قدرت أحلل الصورة، حاول مرة ثانية.');
     }
        }
+  Future<void> saveFile(String text) async {
+      final dir = await getApplicationDocumentsDirectory();
+      final file = File('${dir.path}/SO_AI.txt');
+      await file.writeAsString(text);
+      await Share.shareXFiles([XFile(file.path)], text: 'ملف من SO AI');
+        }
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: child!,
@@ -148,7 +156,10 @@ class _ChatScreenState extends State<ChatScreen> {
           Padding(
             padding: const EdgeInsets.all(8),
             child: Row(
-              children: [
+              children: [ IconButton(
+              icon: const Icon(Icons.image),
+              onPressed: pickImage,
+            ),
                 Expanded(
                   child: TextField(
                     controller: controller,
