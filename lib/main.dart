@@ -75,7 +75,24 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> pickImage() async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+        final source = await showDialog<ImageSource>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('اختر مصدر الصورة'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, ImageSource.camera),
+            child: const Text('📷 الكاميرا'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, ImageSource.gallery),
+            child: const Text('🖼️ المعرض'),
+          ),
+        ],
+      ),
+    );
+    if (source == null) return;
+    final file = await ImagePicker().pickImage(source: source);
     if (file == null) return;
     setState(() {
       messages.add({'role': 'user', 'text': '📷 حلل هذه الصورة'});
