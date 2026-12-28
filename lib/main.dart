@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 
 void main() => runApp(const SoAiApp());
@@ -33,14 +35,29 @@ class _ChatScreenState extends State<ChatScreen> {
   ];
   final tasks = ['ابنِ تطبيقًا', 'اعمل ملف PDF', 'لخّص نصًا', 'ترجم', 'اشرح درسًا'];
 
-  void send(String text) {
+Future<void> send(String text) async {
     if (text.trim().isEmpty) return;
     setState(() {
       messages.add({'role': 'user', 'text': text.trim()});
-      messages.add({'role': 'ai', 'text': 'استلمت طلبك: ${text.trim()}'});
+      messages.add({'role': 'ai', 'text': 'جارٍ التفكير...'});
     });
     controller.clear();
-  }
+
+    try {
+      final prompt = Uri.encodeComponent(
+        'أنت SO AI، مساعد ذكي. رد بالعربية باختصار ووضوح على: ${text.trim()}',
+      );
+      final client = HttpClient();
+      final request = await client.getUrl(
+        Uri.parse('https://text.pollinations.ai/$prompt'),
+      );
+      final response = await request.close();
+      final reply = await response.transform(utf8.decoder).join();
+      setState(() => messages.last['text'] = reply.trim());
+    } catch (e) {
+      setState(() => messages.last['text'] = 'صار خطأ، تأكد من النت وحاول مرة ثانية.');
+    }
+    }
 
   @override
   Widget build(BuildContext context) {
