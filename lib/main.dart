@@ -561,4 +561,39 @@ class _ChatScreenState extends State<ChatScreen> {
                               t == 'ابنِ تطبيقًا' ? buildApp() : send(t),
                         ),
                       ))
-                  .to
+                  .toList(),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: Icon(listening ? Icons.mic : Icons.mic_none,
+                      color: listening ? Colors.red : null),
+                  onPressed: listen,
+                ),
+                IconButton(
+                    icon: const Icon(Icons.image), onPressed: pickImage),
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    decoration: const InputDecoration(
+                      hintText: 'اكتب مهمتك هنا...',
+                      border: OutlineInputBorder(),
+                    ),
+                    onSubmitted: send,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.send),
+                  onPressed: () => send(controller.text),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
