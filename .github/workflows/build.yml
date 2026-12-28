@@ -12,7 +12,7 @@ jobs:
       - name: Fix AndroidManifest
         run: |
           python3 - << 'PY'
-          import pathlib
+          import pathlib, re
           p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
           s = p.read_text()
           perms = '''
