@@ -206,6 +206,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 return Align(
                   alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
                   child: GestureDetector(
+                                        onTap: () => speak(messages[i]['text']!),
                     onLongPress: () => saveFile(messages[i]['text']!),
                     child: Container(
                       margin: const EdgeInsets.symmetric(vertical: 4),
