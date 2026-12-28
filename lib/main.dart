@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 void main() => runApp(const SoAiApp());
 
 class SoAiApp extends StatelessWidget {
@@ -190,6 +191,28 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       },
     );
+  }
+    Future<void> saveChat() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('chat', jsonEncode(messages));
+  }
+
+  Future<void> loadChat() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString('chat');
+    if (saved == null) return;
+    setState(() {
+      messages
+        ..clear()
+        ..addAll((jsonDecode(saved) as List)
+            .map((e) => Map<String, String>.from(e)));
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    loadChat();
   }
   @override
   Widget build(BuildContext context) {
