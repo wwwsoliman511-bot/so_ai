@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
+
 void main() => runApp(const SoAiApp());
 
 class SoAiApp extends StatelessWidget {
@@ -13,7 +14,6 @@ class SoAiApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'SO AI',
-  
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: child!,
@@ -49,9 +49,7 @@ class _ChatScreenState extends State<ChatScreen> {
       messages.add({'role': 'ai', 'text': 'جارٍ التفكير...'});
     });
     controller.clear();
-
     try {
-  Future<void> pickImage() async {
       final history = messages
           .where((m) => m['text'] != 'جارٍ التفكير...')
           .map((m) => '${m['role'] == 'user' ? 'المستخدم' : 'SO AI'}: ${m['text']}')
@@ -69,9 +67,11 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (e) {
       setState(() => messages.last['text'] = 'صار خطأ، تأكد من النت وحاول مرة ثانية.');
     }
-    }
-      final file = await ImagePicker().pickImage(source: ImageSource.gallery);
-      if (file == null) return;
+  }
+
+  Future<void> pickImage() async {
+    final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (file == null) return;
     setState(() {
       messages.add({'role': 'user', 'text': '📷 حلل هذه الصورة'});
       messages.add({'role': 'ai', 'text': 'جارٍ تحليل الصورة...'});
@@ -93,26 +93,28 @@ class _ChatScreenState extends State<ChatScreen> {
           }
         ],
       });
-       final client = HttpClient();
-       final request = await client.postUrl(
+      final client = HttpClient();
+      final request = await client.postUrl(
         Uri.parse('https://text.pollinations.ai/openai'),
       );
       request.headers.contentType = ContentType.json;
       request.write(body);
-       final response = await request.close();
-       final result = jsonDecode(await response.transform(utf8.decoder).join());
-       final reply = result['choices'][0]['message']['content'];
+      final response = await request.close();
+      final result = jsonDecode(await response.transform(utf8.decoder).join());
+      final reply = result['choices'][0]['message']['content'];
       setState(() => messages.last['text'] = reply);
     } catch (e) {
       setState(() => messages.last['text'] = 'ما قدرت أحلل الصورة، حاول مرة ثانية.');
     }
-       }
-  Future<void> saveFile(String text) async {
-       final dir = await getApplicationDocumentsDirectory();
-       final file = File('${dir.path}/SO_AI.txt');
-       await file.writeAsString(text);
-       await Share.shareXFiles([XFile(file.path)], text: 'ملف من SO AI');
   }
+
+  Future<void> saveFile(String text) async {
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/SO_AI.txt');
+    await file.writeAsString(text);
+    await Share.shareXFiles([XFile(file.path)], text: 'ملف من SO AI');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -124,17 +126,20 @@ class _ChatScreenState extends State<ChatScreen> {
               padding: const EdgeInsets.all(12),
               itemCount: messages.length,
               itemBuilder: (context, i) {
-      final isUser = messages[i]['role'] == 'user';
+                final isUser = messages[i]['role'] == 'user';
                 return Align(
                   alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: isUser ? Colors.deepPurple : Colors.grey.shade800,
-                      borderRadius: BorderRadius.circular(16),
+                  child: GestureDetector(
+                    onLongPress: () => saveFile(messages[i]['text']!),
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: isUser ? Colors.deepPurple : Colors.grey.shade800,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(messages[i]['text']!),
                     ),
-                    child: Text(messages[i]['text']!),
                   ),
                 );
               },
@@ -156,10 +161,11 @@ class _ChatScreenState extends State<ChatScreen> {
           Padding(
             padding: const EdgeInsets.all(8),
             child: Row(
-              children: [ IconButton(
-              icon: const Icon(Icons.image),
-              onPressed: pickImage,
-            ),
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.image),
+                  onPressed: pickImage,
+                ),
                 Expanded(
                   child: TextField(
                     controller: controller,
