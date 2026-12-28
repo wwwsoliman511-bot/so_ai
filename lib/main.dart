@@ -69,6 +69,7 @@ class _ChatScreenState extends State<ChatScreen> {
       final response = await request.close();
       final reply = await response.transform(utf8.decoder).join();
       setState(() => messages.last['text'] = reply.trim());
+            saveChat();
     } catch (e) {
       setState(() => messages.last['text'] = 'صار خطأ، تأكد من النت وحاول مرة ثانية.');
     }
