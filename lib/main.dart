@@ -9,27 +9,34 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
+final themeMode = ValueNotifier(ThemeMode.dark);
 void main() => runApp(const SoAiApp());
 
 class SoAiApp extends StatelessWidget {
   const SoAiApp({super.key});
-  @override
+    @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'SO AI',
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: child!,
-      ),
-      theme: ThemeData.dark(useMaterial3: true).copyWith(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.deepPurple,
-          brightness: Brightness.dark,
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeMode,
+      builder: (context, mode, child) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'SO AI',
+        builder: (context, child) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: child!,
         ),
+        theme: ThemeData.light(useMaterial3: true),
+        darkTheme: ThemeData.dark(useMaterial3: true).copyWith(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.deepPurple,
+            brightness: Brightness.dark,
+          ),
+        ),
+        themeMode: mode,
+        home: const ChatScreen(),
       ),
-      home: const ChatScreen(),
     );
+  }
   }
 }
 
