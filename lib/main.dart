@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
-
+import 'package:image_picker/image_picker.dart';
 void main() => runApp(const SoAiApp());
 
 class SoAiApp extends StatelessWidget {
@@ -11,6 +11,44 @@ class SoAiApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'SO AI',
+  Future<void> pickImage() async {
+    final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (file == null) return;
+    setState(() {
+      messages.add({'role': 'user', 'text': '📷 حلل هذه الصورة'});
+      messages.add({'role': 'ai', 'text': 'جارٍ تحليل الصورة...'});
+    });
+    try {
+      final bytes = await file.readAsBytes();
+      final body = jsonEncode({
+        'model': 'openai',
+        'messages': [
+          {
+            'role': 'user',
+            'content': [
+              {'type': 'text', 'text': 'صف هذه الصورة بالعربية بالتفصيل'},
+              {
+                'type': 'image_url',
+                'image_url': {'url': 'data:image/jpeg;base64,${base64Encode(bytes)}'}
+              },
+            ],
+          }
+        ],
+      });
+      final client = HttpClient();
+      final request = await client.postUrl(
+        Uri.parse('https://text.pollinations.ai/openai'),
+      );
+      request.headers.contentType = ContentType.json;
+      request.write(body);
+      final response = await request.close();
+      final result = jsonDecode(await response.transform(utf8.decoder).join());
+      final reply = result['choices'][0]['message']['content'];
+      setState(() => messages.last['text'] = reply);
+    } catch (e) {
+      setState(() => messages.last['text'] = 'ما قدرت أحلل الصورة، حاول مرة ثانية.');
+    }
+       }
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: child!,
