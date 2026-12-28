@@ -39,8 +39,10 @@ jobs:
           t = g.read_text()
           t = t.replace('minSdk = flutter.minSdkVersion', 'minSdk = 23')
           t = t.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 23')
-          t = t.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
-          t = t.replace('compileSdkVersion flutter.compileSdkVersion', 'compileSdkVersion 36')
+          t = re.sub(r'compileSdk\s*=\s*[^\n]+', 'compileSdk = 36', t)
+          t = re.sub(r'compileSdkVersion\s+[^\n]+', 'compileSdkVersion 36', t)
+          t = re.sub(r'release\(3\d\)', 'release(36)', t)
+          print([l for l in t.splitlines() if 'compileSdk' in l])
           g.write_text(t)
           print('patched')
           PY
