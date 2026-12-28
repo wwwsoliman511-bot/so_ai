@@ -30,6 +30,9 @@ jobs:
           sed -i '/dependencies:/a\  share_plus: ^10.0.0' pubspec.yaml
           sed -i '/dependencies:/a\  path_provider: ^2.1.4' pubspec.yaml
           sed -i '/dependencies:/a\  webview_flutter: ^4.10.0' pubspec.yaml
+          sed -i '/dependencies:/a\  flutter_tts: ^4.2.0' pubspec.yaml
+          sed -i '/dependencies:/a\  speech_to_text: ^7.0.0' pubspec.yaml
+          sed -i 's|<application|<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <application|' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
 
       - run: flutter build apk --release --target-platform android-arm64
