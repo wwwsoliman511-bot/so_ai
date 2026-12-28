@@ -29,6 +29,7 @@ jobs:
           sed -i '/dependencies:/a\  image_picker: ^1.1.2' pubspec.yaml
           sed -i '/dependencies:/a\  share_plus: ^10.0.0' pubspec.yaml
           sed -i '/dependencies:/a\  path_provider: ^2.1.4' pubspec.yaml
+          sed -i '/dependencies:/a\  webview_flutter: ^4.10.0' pubspec.yaml
       - run: flutter pub get
 
       - run: flutter build apk --release --target-platform android-arm64
