@@ -20,6 +20,12 @@ jobs:
         with:
           channel: stable
 
+      - name: Create Flutter project files
+        run: |
+          cp lib/main.dart /tmp/main.dart
+          flutter create --project-name so_ai --org com.soai .
+          cp /tmp/main.dart lib/main.dart
+
       - run: flutter pub get
 
       - run: flutter build apk --release
