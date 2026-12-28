@@ -27,6 +27,8 @@ jobs:
           cp /tmp/main.dart lib/main.dart
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
           sed -i '/dependencies:/a\  image_picker: ^1.1.2' pubspec.yaml
+          sed -i '/dependencies:/a\  share_plus: ^10.0.0' pubspec.yaml
+          sed -i '/dependencies:/a\  path_provider: ^2.1.4' pubspec.yaml
       - run: flutter pub get
 
       - run: flutter build apk --release
