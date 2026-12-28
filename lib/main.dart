@@ -107,6 +107,11 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> send(String text) async {
     if (text.trim().isEmpty) return;
     final clean = text.trim();
+    if (RegExp(r'(ابن|اصنع|اعمل|سو|أنشئ|انشئ|قم بعمله).*(تطبيق|برنامج|لعبة|مشروع)').hasMatch(clean)) {
+      controller.clear();
+      buildApp(idea: clean);
+      return;
+        }
     if (clean.startsWith('تذكر')) {
       memory = '$memory\n${clean.replaceFirst('تذكر', '').trim()}'.trim();
       final prefs = await SharedPreferences.getInstance();
