@@ -242,6 +242,11 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Row(
               children: [
                 IconButton(
+                  icon: Icon(listening ? Icons.mic : Icons.mic_none,
+                      color: listening ? Colors.red : null),
+                  onPressed: listen,
+                ),
+                IconButton(
                   icon: const Icon(Icons.image),
                   onPressed: pickImage,
                 ),
