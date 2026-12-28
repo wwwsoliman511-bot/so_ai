@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
-
+import 'package:webview_flutter/webview_flutter.dart';
 void main() => runApp(const SoAiApp());
 
 class SoAiApp extends StatelessWidget {
@@ -114,7 +114,54 @@ class _ChatScreenState extends State<ChatScreen> {
     await file.writeAsString(text);
     await Share.shareXFiles([XFile(file.path)], text: 'ملف من SO AI');
   }
-
+  Future<void> buildApp() async {
+    final ideaController = TextEditingController();
+    final idea = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('ابنِ تطبيقًا'),
+        content: TextField(
+          controller: ideaController,
+          decoration: const InputDecoration(hintText: 'مثال: آلة حاسبة، لعبة ثعبان...'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, ideaController.text),
+            child: const Text('ابنِ'),
+          ),
+        ],
+      ),
+    );
+    if (idea == null || idea.trim().isEmpty) return;
+    setState(() {
+      messages.add({'role': 'user', 'text': 'ابنِ تطبيق: $idea'});
+      messages.add({'role': 'ai', 'text': 'جارٍ بناء التطبيق...'});
+    });
+    try {
+      final prompt = Uri.encodeComponent(
+        'اكتب تطبيق ويب كامل في ملف HTML واحد فقط، بدون أي شرح، يبدأ بـ <!DOCTYPE html>. التطبيق: $idea. اجعله جميلًا وبالعربية ويعمل باللمس.',
+      );
+      final client = HttpClient();
+      final request = await client.getUrl(
+        Uri.parse('https://text.pollinations.ai/$prompt'),
+      );
+      final response = await request.close();
+      var html = await response.transform(utf8.decoder).join();
+      final start = html.indexOf('<!DOCTYPE html>');
+      if (start > 0) html = html.substring(start);
+      final dir = await getApplicationDocumentsDirectory();
+      final file = File('${dir.path}/app.html');
+      await file.writeAsString(html);
+      setState(() => messages.last['text'] = 'تم بناء التطبيق ✅ اضغط مطوّلًا على هذه الرسالة لحفظه، أو انتظر فتحه الآن.');
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => AppPreview(html: html, title: idea)),
+      );
+    } catch (e) {
+      setState(() => messages.last['text'] = 'فشل البناء، حاول مرة ثانية.');
+    }
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
