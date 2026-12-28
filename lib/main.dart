@@ -11,6 +11,10 @@ class SoAiApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'SO AI',
+      builder: (context, child) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: child!,
+      ),
       theme: ThemeData.dark(useMaterial3: true).copyWith(
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.deepPurple,
@@ -44,8 +48,12 @@ class _ChatScreenState extends State<ChatScreen> {
     controller.clear();
 
     try {
+            final history = messages
+          .where((m) => m['text'] != 'جارٍ التفكير...')
+          .map((m) => '${m['role'] == 'user' ? 'المستخدم' : 'SO AI'}: ${m['text']}')
+          .join('\n');
       final prompt = Uri.encodeComponent(
-        'أنت SO AI، مساعد ذكي. رد بالعربية باختصار ووضوح على: ${text.trim()}',
+        'أنت SO AI، مساعد ذكي مثل Meta AI. رد بالعربية. هذه المحادثة:\n$history\nرد على آخر رسالة فقط.',
       );
       final client = HttpClient();
       final request = await client.getUrl(
