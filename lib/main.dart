@@ -35,7 +35,7 @@ class _ChatScreenState extends State<ChatScreen> {
   ];
   final tasks = ['ابنِ تطبيقًا', 'اعمل ملف PDF', 'لخّص نصًا', 'ترجم', 'اشرح درسًا'];
 
-Future<void> send(String text) async {
+  Future<void> send(String text) async {
     if (text.trim().isEmpty) return;
     setState(() {
       messages.add({'role': 'user', 'text': text.trim()});
