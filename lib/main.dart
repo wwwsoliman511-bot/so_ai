@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
@@ -9,6 +10,9 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:file_picker/file_picker.dart';
 
 final themeMode = ValueNotifier(ThemeMode.dark);
 void main() => runApp(const SoAiApp());
@@ -55,7 +59,9 @@ class _ChatScreenState extends State<ChatScreen> {
   final tasks = ['ابنِ تطبيقًا', 'اعمل ملف PDF', 'لخّص نصًا', 'ترجم', 'اشرح درسًا'];
   final tts = FlutterTts();
   final speech = SpeechToText();
+  final notifications = FlutterLocalNotificationsPlugin();
   bool listening = false;
+  String memory = '';
 
   void toBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -73,6 +79,22 @@ class _ChatScreenState extends State<ChatScreen> {
     saveChat();
   }
 
+  Future<void> notify(String title, String body) async {
+    await notifications.show(
+      1,
+      title,
+      body,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'so_ai',
+          'SO AI',
+          importance: Importance.max,
+          priority: Priority.high,
+        ),
+      ),
+    );
+  }
+
   Future<String> askAi(String promptText) async {
     final prompt = Uri.encodeComponent(promptText);
     final client = HttpClient();
@@ -84,8 +106,14 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> send(String text) async {
     if (text.trim().isEmpty) return;
+    final clean = text.trim();
+    if (clean.startsWith('تذكر')) {
+      memory = '$memory\n${clean.replaceFirst('تذكر', '').trim()}'.trim();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('memory', memory);
+    }
     setState(() {
-      messages.add({'role': 'user', 'text': text.trim()});
+      messages.add({'role': 'user', 'text': clean});
       messages.add({'role': 'ai', 'text': 'جارٍ التفكير...'});
     });
     toBottom();
@@ -97,9 +125,10 @@ class _ChatScreenState extends State<ChatScreen> {
               '${m['role'] == 'user' ? 'المستخدم' : 'SO AI'}: ${m['text']}')
           .join('\n');
       var reply = await askAi(
-          'تعليمات صارمة: أنت SO AI فقط. اسمك SO. ممنوع تذكر نيموترون أو NVIDIA أو أي نموذج أو شركة أخرى، حتى لو سألك المستخدم من أنت أو من صنعك، جوابك دائمًا: أنا SO AI. رد بالعربية وباختصار وود. المحادثة:\n$history\nرد على آخر رسالة فقط.');
-      reply = reply
-          .replaceAll(RegExp(r'Nemotron|Nvidia|NVIDIA|نيموترون', caseSensitive: false), 'SO AI');
+          'تعليمات صارمة: أنت SO AI فقط. اسمك SO. ممنوع تذكر نيموترون أو NVIDIA أو أي نموذج أو شركة أخرى، حتى لو سألك المستخدم من أنت أو من صنعك، جوابك دائمًا: أنا SO AI. رد بالعربية وباختصار وود. معلومات تتذكرها عن المستخدم: $memory\nالمحادثة:\n$history\nرد على آخر رسالة فقط.');
+      reply = reply.replaceAll(
+          RegExp(r'Nemotron|Nvidia|NVIDIA|نيموترون', caseSensitive: false),
+          'SO AI');
       addAi(reply);
     } catch (e) {
       addAi('صار خطأ، تأكد من النت وحاول مرة ثانية.');
@@ -140,7 +169,9 @@ class _ChatScreenState extends State<ChatScreen> {
               {'type': 'text', 'text': 'أنت SO AI. صف هذه الصورة بالعربية بالتفصيل'},
               {
                 'type': 'image_url',
-                'image_url': {'url': 'data:image/jpeg;base64,${base64Encode(bytes)}'}
+                'image_url': {
+                  'url': 'data:image/jpeg;base64,${base64Encode(bytes)}'
+                }
               },
             ],
           }
@@ -152,8 +183,7 @@ class _ChatScreenState extends State<ChatScreen> {
       request.headers.contentType = ContentType.json;
       request.write(body);
       final response = await request.close();
-      final result =
-          jsonDecode(await response.transform(utf8.decoder).join());
+      final result = jsonDecode(await response.transform(utf8.decoder).join());
       addAi(result['choices'][0]['message']['content']);
     } catch (e) {
       addAi('ما قدرت أحلل الصورة، حاول مرة ثانية.');
@@ -165,6 +195,72 @@ class _ChatScreenState extends State<ChatScreen> {
     final file = File('${dir.path}/SO_AI.txt');
     await file.writeAsString(text);
     await Share.shareXFiles([XFile(file.path)], text: 'ملف من SO AI');
+  }
+
+  Future<void> openFiles() async {
+    final result = await FilePicker.platform.pickFiles();
+    if (result == null || result.files.single.path == null) return;
+    final path = result.files.single.path!;
+    final name = result.files.single.name;
+    String content;
+    try {
+      content = await File(path).readAsString();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('هذا الملف مو نصي، ما أقدر أعدّله')));
+      return;
+    }
+    final editC = TextEditingController(text: content);
+    if (!mounted) return;
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(name),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: TextField(controller: editC, maxLines: 15),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, 'send'),
+              child: const Text('اسأل SO عنه')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, 'save'),
+              child: const Text('حفظ ومشاركة')),
+        ],
+      ),
+    );
+    if (action == 'save') {
+      await saveFile(editC.text);
+    } else if (action == 'send') {
+      send('هذا محتوى ملف $name، لخصه واشرحه:\n${editC.text}');
+    }
+  }
+
+  Future<void> editMemory() async {
+    final memoryC = TextEditingController(text: memory);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('ذاكرة SO عنك'),
+        content: TextField(
+          controller: memoryC,
+          maxLines: 8,
+          decoration: const InputDecoration(
+              hintText: 'اسمك، دراستك، مشاريعك... أو قل في المحادثة: تذكر أن...'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    memory = memoryC.text.trim();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('memory', memory);
   }
 
   Future<dynamic> github(String method, String path, String token,
@@ -186,6 +282,51 @@ class _ChatScreenState extends State<ChatScreen> {
     return text.isEmpty ? null : jsonDecode(text);
   }
 
+  Uint8List? extractApk(Uint8List zip) {
+    final data = ByteData.sublistView(zip);
+    var i = 0;
+    while (i + 30 < zip.length) {
+      if (data.getUint32(i, Endian.little) != 0x04034b50) break;
+      final method = data.getUint16(i + 8, Endian.little);
+      final compSize = data.getUint32(i + 18, Endian.little);
+      final nameLen = data.getUint16(i + 26, Endian.little);
+      final extraLen = data.getUint16(i + 28, Endian.little);
+      final name =
+          utf8.decode(zip.sublist(i + 30, i + 30 + nameLen), allowMalformed: true);
+      final start = i + 30 + nameLen + extraLen;
+      final comp = zip.sublist(start, start + compSize);
+      if (name.endsWith('.apk')) {
+        if (method == 0) return Uint8List.fromList(comp);
+        return Uint8List.fromList(ZLibDecoder(raw: true).convert(comp));
+      }
+      i = start + compSize;
+    }
+    return null;
+  }
+
+  Future<void> downloadAndInstall(String repo, int runId, String token) async {
+    addAi('تم البناء 🎉 جارٍ تحميل التطبيق...');
+    final artifacts =
+        await github('GET', '/repos/$repo/actions/runs/$runId/artifacts', token);
+    final artifact = artifacts['artifacts'][0];
+    final client = HttpClient();
+    final request = await client.getUrl(Uri.parse(artifact['archive_download_url']));
+    request.headers.set('Authorization', 'Bearer $token');
+    final response = await request.close();
+    final chunks = <int>[];
+    await for (final chunk in response) {
+      chunks.addAll(chunk);
+    }
+    final apk = extractApk(Uint8List.fromList(chunks));
+    if (apk == null) throw Exception('ما لقيت APK داخل الملف');
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/SO_app.apk');
+    await file.writeAsBytes(apk);
+    await notify('SO AI', 'تطبيقك جاهز للتثبيت 🎉');
+    addAi('نزّلته ✅ بفتح لك التثبيت الحين، وإذا ما فتح اضغط مطولًا على هذه الرسالة.');
+    await OpenFilex.open(file.path);
+  }
+
   Future<void> buildApp() async {
     final prefs = await SharedPreferences.getInstance();
     final ideaC = TextEditingController();
@@ -198,12 +339,16 @@ class _ChatScreenState extends State<ChatScreen> {
         title: const Text('ابنِ تطبيق APK'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: ideaC,
+            TextField(
+                controller: ideaC,
                 decoration: const InputDecoration(labelText: 'فكرة التطبيق')),
-            TextField(controller: repoC,
+            TextField(
+                controller: repoC,
                 decoration: const InputDecoration(
                     labelText: 'المستودع', hintText: 'username/repo')),
-            TextField(controller: tokenC, obscureText: true,
+            TextField(
+                controller: tokenC,
+                obscureText: true,
                 decoration: const InputDecoration(labelText: 'GitHub Token')),
           ]),
         ),
@@ -235,7 +380,8 @@ class _ChatScreenState extends State<ChatScreen> {
       addAi('تم كتابة الكود ✅ جارٍ رفعه إلى GitHub...');
       String? sha;
       try {
-        final old = await github('GET', '/repos/$repo/contents/lib/main.dart', token);
+        final old =
+            await github('GET', '/repos/$repo/contents/lib/main.dart', token);
         sha = old['sha'];
       } catch (_) {}
       await github('PUT', '/repos/$repo/contents/lib/main.dart', token, {
@@ -245,24 +391,24 @@ class _ChatScreenState extends State<ChatScreen> {
       });
 
       addAi('تم الرفع ✅ جارٍ تشغيل البناء...');
-      await github('POST',
-          '/repos/$repo/actions/workflows/build.yml/dispatches', token,
-          {'ref': 'main'});
+      await github('POST', '/repos/$repo/actions/workflows/build.yml/dispatches',
+          token, {'ref': 'main'});
       await Future.delayed(const Duration(seconds: 8));
-      final runs = await github(
-          'GET', '/repos/$repo/actions/runs?per_page=1', token);
+      final runs =
+          await github('GET', '/repos/$repo/actions/runs?per_page=1', token);
       final run = runs['workflow_runs'][0];
-      final runId = run['id'];
+      final runId = run['id'] as int;
       final runUrl = run['html_url'];
 
       for (var i = 0; i < 40; i++) {
         await Future.delayed(const Duration(seconds: 15));
         final r = await github('GET', '/repos/$repo/actions/runs/$runId', token);
-        addAi('جارٍ البناء... الحالة: ${r['status']}\n$runUrl');
+        addAi('جارٍ البناء... الحالة: ${r['status']}');
         if (r['status'] == 'completed') {
           if (r['conclusion'] == 'success') {
-            addAi('تم بناء تطبيقك بنجاح 🎉\nافتح الرابط وانزل لقسم Artifacts ونزّل APK:\n$runUrl');
+            await downloadAndInstall(repo, runId, token);
           } else {
+            await notify('SO AI', 'فشل البناء ❌');
             addAi('فشل البناء ❌ شوف السبب هنا:\n$runUrl');
           }
           return;
@@ -307,6 +453,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> loadChat() async {
     final prefs = await SharedPreferences.getInstance();
+    memory = prefs.getString('memory') ?? '';
     final saved = prefs.getString('chat');
     if (saved == null) return;
     setState(() {
@@ -322,6 +469,15 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     loadChat();
+    notifications.initialize(
+      const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      ),
+    );
+    notifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestNotificationsPermission();
   }
 
   @override
@@ -330,6 +486,10 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         title: const Text('SO AI'),
         actions: [
+          IconButton(
+              icon: const Icon(Icons.psychology), onPressed: editMemory),
+          IconButton(
+              icon: const Icon(Icons.folder_open), onPressed: openFiles),
           IconButton(
             icon: const Icon(Icons.brightness_6),
             onPressed: () {
@@ -401,44 +561,4 @@ class _ChatScreenState extends State<ChatScreen> {
                   icon: Icon(listening ? Icons.mic : Icons.mic_none,
                       color: listening ? Colors.red : null),
                   onPressed: listen,
-                ),
-                IconButton(
-                    icon: const Icon(Icons.image), onPressed: pickImage),
-                Expanded(
-                  child: TextField(
-                    controller: controller,
-                    decoration: const InputDecoration(
-                      hintText: 'اكتب مهمتك هنا...',
-                      border: OutlineInputBorder(),
-                    ),
-                    onSubmitted: send,
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.send),
-                  onPressed: () => send(controller.text),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class AppPreview extends StatelessWidget {
-  final String html;
-  final String title;
-  const AppPreview({super.key, required this.html, required this.title});
-  @override
-  Widget build(BuildContext context) {
-    final controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..loadHtmlString(html);
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: WebViewWidget(controller: controller),
-    );
-  }
-}
+          
