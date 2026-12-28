@@ -44,6 +44,7 @@ jobs:
           g.write_text(t)
           print('patched')
           PY
+      - run: flutter pub add http shared_preferences path_provider share_plus image_picker webview_flutter speech_to_text flutter_tts
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
