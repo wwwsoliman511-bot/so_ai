@@ -43,7 +43,9 @@ class _ChatScreenState extends State<ChatScreen> {
     {'role': 'ai', 'text': 'مرحبًا، أنا SO AI. اطلب مني أي مهمة.'},
   ];
   final tasks = ['ابنِ تطبيقًا', 'اعمل ملف PDF', 'لخّص نصًا', 'ترجم', 'اشرح درسًا'];
-
+  final tts = FlutterTts();
+  final speech = SpeechToText();
+  bool listening = false;
   Future<void> send(String text) async {
     if (text.trim().isEmpty) return;
     setState(() {
@@ -163,6 +165,31 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (e) {
       setState(() => messages.last['text'] = 'فشل البناء، حاول مرة ثانية.');
     }
+  }
+    Future<void> speak(String text) async {
+    await tts.setLanguage('ar-SA');
+    await tts.speak(text);
+  }
+
+  Future<void> listen() async {
+    if (listening) {
+      await speech.stop();
+      setState(() => listening = false);
+      return;
+    }
+    final available = await speech.initialize();
+    if (!available) return;
+    setState(() => listening = true);
+    await speech.listen(
+      localeId: 'ar_SA',
+      onResult: (result) {
+        controller.text = result.recognizedWords;
+        if (result.finalResult) {
+          setState(() => listening = false);
+          send(result.recognizedWords);
+        }
+      },
+    );
   }
   @override
   Widget build(BuildContext context) {
