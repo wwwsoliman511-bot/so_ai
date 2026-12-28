@@ -40,10 +40,13 @@ jobs:
           t = g.read_text()
           t = t.replace('minSdk = flutter.minSdkVersion', 'minSdk = 23')
           t = t.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 23')
-          t = re.sub(r'compileSdk\s*=\s*[^\n]+', 'compileSdk = 36', t)
-          t = re.sub(r'compileSdkVersion\s+[^\n]+', 'compileSdkVersion 36', t)
-          t = re.sub(r'release\(3\d\)', 'release(36)', t)
+          t = re.sub(r'compileSdk\s*=\s*[^\n]+', 'compileSdk = 37', t)
+          t = re.sub(r'compileSdkVersion\s+[^\n]+', 'compileSdkVersion 37', t)
+          t = re.sub(r'release\(3\d\)', 'release(37)', t)
           print([l for l in t.splitlines() if 'compileSdk' in l])
+          if 'isCoreLibraryDesugaringEnabled' not in t:
+              t = t.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
+              t += '\ndependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") }\n'
           g.write_text(t)
           print('patched')
           PY
