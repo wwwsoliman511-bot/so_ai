@@ -327,9 +327,9 @@ class _ChatScreenState extends State<ChatScreen> {
     await OpenFilex.open(file.path);
   }
 
-  Future<void> buildApp() async {
-    final prefs = await SharedPreferences.getInstance();
-    final ideaC = TextEditingController();
+  Future<void> buildApp({String? idea}) async {
+      SharedPreferences.getInstance();
+    final ideaC = TextEditingController(text: idea ?? '');
     final tokenC = TextEditingController(text: prefs.getString('gh_token') ?? '');
     final repoC = TextEditingController(text: prefs.getString('gh_repo') ?? '');
     if (!mounted) return;
