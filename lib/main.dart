@@ -37,7 +37,6 @@ class SoAiApp extends StatelessWidget {
       ),
     );
   }
-  }
 }
 
 class ChatScreen extends StatefulWidget {
