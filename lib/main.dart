@@ -243,7 +243,19 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('SO AI')),
+     appBar: AppBar(
+        title: const Text('SO AI'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.brightness_6),
+            onPressed: () {
+              themeMode.value = themeMode.value == ThemeMode.dark
+                  ? ThemeMode.light
+                  : ThemeMode.dark;
+            },
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
@@ -256,6 +268,13 @@ class _ChatScreenState extends State<ChatScreen> {
                   alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
                   child: GestureDetector(
                                         onTap: () => speak(messages[i]['text']!),
+                                        onDoubleTap: () {
+                      Clipboard.setData(
+                          ClipboardData(text: messages[i]['text']!));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('تم نسخ الرد 📋')),
+                      );
+                    },
                     onLongPress: () => saveFile(messages[i]['text']!),
                     child: Container(
                       margin: const EdgeInsets.symmetric(vertical: 4),
