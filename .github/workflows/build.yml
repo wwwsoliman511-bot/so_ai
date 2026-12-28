@@ -25,7 +25,7 @@ jobs:
           cp lib/main.dart /tmp/main.dart
           flutter create --project-name so_ai --org com.soai .
           cp /tmp/main.dart lib/main.dart
-
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
 
       - run: flutter build apk --release
