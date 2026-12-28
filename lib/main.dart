@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-     sed -i '/dependencies:/a\  share_plus: ^10.0.0' pubspec.yaml
-     sed -i '/dependencies:/a\  path_provider: ^2.1.4' pubspec.yaml
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
 void main() => runApp(const SoAiApp());
 
 class SoAiApp extends StatelessWidget {
