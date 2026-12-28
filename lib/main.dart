@@ -13,50 +13,7 @@ class SoAiApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'SO AI',
-  Future<void> pickImage() async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (file == null) return;
-    setState(() {
-      messages.add({'role': 'user', 'text': '📷 حلل هذه الصورة'});
-      messages.add({'role': 'ai', 'text': 'جارٍ تحليل الصورة...'});
-    });
-    try {
-      final bytes = await file.readAsBytes();
-      final body = jsonEncode({
-        'model': 'openai',
-        'messages': [
-          {
-            'role': 'user',
-            'content': [
-              {'type': 'text', 'text': 'صف هذه الصورة بالعربية بالتفصيل'},
-              {
-                'type': 'image_url',
-                'image_url': {'url': 'data:image/jpeg;base64,${base64Encode(bytes)}'}
-              },
-            ],
-          }
-        ],
-      });
-      final client = HttpClient();
-      final request = await client.postUrl(
-        Uri.parse('https://text.pollinations.ai/openai'),
-      );
-      request.headers.contentType = ContentType.json;
-      request.write(body);
-      final response = await request.close();
-      final result = jsonDecode(await response.transform(utf8.decoder).join());
-      final reply = result['choices'][0]['message']['content'];
-      setState(() => messages.last['text'] = reply);
-    } catch (e) {
-      setState(() => messages.last['text'] = 'ما قدرت أحلل الصورة، حاول مرة ثانية.');
-    }
-       }
-  Future<void> saveFile(String text) async {
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/SO_AI.txt');
-      await file.writeAsString(text);
-      await Share.shareXFiles([XFile(file.path)], text: 'ملف من SO AI');
-        }
+  
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: child!,
@@ -94,7 +51,8 @@ class _ChatScreenState extends State<ChatScreen> {
     controller.clear();
 
     try {
-            final history = messages
+  Future<void> pickImage() async {
+      final history = messages
           .where((m) => m['text'] != 'جارٍ التفكير...')
           .map((m) => '${m['role'] == 'user' ? 'المستخدم' : 'SO AI'}: ${m['text']}')
           .join('\n');
@@ -112,7 +70,49 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() => messages.last['text'] = 'صار خطأ، تأكد من النت وحاول مرة ثانية.');
     }
     }
-
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+      if (file == null) return;
+    setState(() {
+      messages.add({'role': 'user', 'text': '📷 حلل هذه الصورة'});
+      messages.add({'role': 'ai', 'text': 'جارٍ تحليل الصورة...'});
+    });
+    try {
+      final bytes = await file.readAsBytes();
+      final body = jsonEncode({
+        'model': 'openai',
+        'messages': [
+          {
+            'role': 'user',
+            'content': [
+              {'type': 'text', 'text': 'صف هذه الصورة بالعربية بالتفصيل'},
+              {
+                'type': 'image_url',
+                'image_url': {'url': 'data:image/jpeg;base64,${base64Encode(bytes)}'}
+              },
+            ],
+          }
+        ],
+      });
+       final client = HttpClient();
+       final request = await client.postUrl(
+        Uri.parse('https://text.pollinations.ai/openai'),
+      );
+      request.headers.contentType = ContentType.json;
+      request.write(body);
+       final response = await request.close();
+       final result = jsonDecode(await response.transform(utf8.decoder).join());
+       final reply = result['choices'][0]['message']['content'];
+      setState(() => messages.last['text'] = reply);
+    } catch (e) {
+      setState(() => messages.last['text'] = 'ما قدرت أحلل الصورة، حاول مرة ثانية.');
+    }
+       }
+  Future<void> saveFile(String text) async {
+       final dir = await getApplicationDocumentsDirectory();
+       final file = File('${dir.path}/SO_AI.txt');
+       await file.writeAsString(text);
+       await Share.shareXFiles([XFile(file.path)], text: 'ملف من SO AI');
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -124,7 +124,7 @@ class _ChatScreenState extends State<ChatScreen> {
               padding: const EdgeInsets.all(12),
               itemCount: messages.length,
               itemBuilder: (context, i) {
-                final isUser = messages[i]['role'] == 'user';
+      final isUser = messages[i]['role'] == 'user';
                 return Align(
                   alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
                   child: Container(
