@@ -200,7 +200,10 @@ class _ChatScreenState extends State<ChatScreen> {
               children: tasks
                   .map((t) => Padding(
                         padding: const EdgeInsets.only(right: 8),
-                        child: ActionChip(label: Text(t), onPressed: () => send(t)),
+              child: ActionChip(
+                          label: Text(t),
+                          onPressed: () => t == 'ابنِ تطبيقًا' ? buildApp() : send(t),
+                        ),
                       ))
                   .toList(),
             ),
@@ -232,6 +235,21 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+class AppPreview extends StatelessWidget {
+  final String html;
+  final String title;
+  const AppPreview({super.key, required this.html, required this.title});
+  @override
+  Widget build(BuildContext context) {
+    final controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..loadHtmlString(html);
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: WebViewWidget(controller: controller),
     );
   }
 }
