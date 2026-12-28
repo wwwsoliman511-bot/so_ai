@@ -205,9 +205,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> openFiles() async {
     final result = await FilePicker.pickFiles();
-    if (result == null || result.files.single.path == null) return;
-    final path = result.files.single.path!;
-    final name = result.files.single.name;
+    if (result == null || result.isEmpty || result.single.path == null) return;
+    final path = result.single.path!;
+    final name = result.single.name;
     String content;
     try {
       content = await File(path).readAsString();
